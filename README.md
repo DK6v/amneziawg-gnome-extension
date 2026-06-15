@@ -1,115 +1,160 @@
-![License](https://img.shields.io/github/license/amnezia-vpn/amneziawg-gnome-extension?labelColor=303030&color=2dba4e)
-[![GitHub release (latest)](https://img.shields.io/github/v/release/amnezia-vpn/amneziawg-gnome-extension?display_name=release&labelColor=303030&color=2dba4e)](https://github.com/amnezia-vpn/amneziawg-gnome-extension/releases/latest)
-[![Download extension](https://img.shields.io/badge/Download-extensions.gnome.org-4a86cf?logo=gnome&logoColor=lightgrey&labelColor=303030)](https://extensions.gnome.org/extension/7586/amneziawg-toggle-button/)
-[<img src="https://github.com/amnezia-vpn/amneziawg-gnome-extension/raw/master/images/get_it_on_gnome_extensions.png" height="100" align="right">](https://extensions.gnome.org/extension/7586/amneziawg-toggle-button/)
+![License](https://img.shields.io/github/license/DK6v/amneziawg-gnome-extension?labelColor=303030&color=2dba4e)
 # AmneziaWG Gnome Shell Extension
 
-<div align="center">
-    <a href="https://docs.amnezia.org/documentation/amnezia-wg/">
-        <img src="https://github.com/amnezia-vpn/amneziawg-gnome-extension/raw/master/icons/active-light.png" height="100">
-    </a>
-</div>
+A GNOME Shell extension that lists your **AmneziaWG** profiles in the top bar and lets
+you connect/disconnect each one with a toggle switch (via `awg-quick@.service`).
 
-A GNOME Shell extension that allows you to toggle the **AmneziaWG** (via awg-quick@.service) conveniently from the system status bar. The extension supports custom icons for light and dark themes, which can be manually configured through the preferences.
+This is a fork that modernizes the original extension: it is ported to the GNOME 45+
+ESM platform, replaces the single on/off button with a **profile picker menu**, and
+ships a **portable installer** that works across distributions.
 
 > [!IMPORTANT]
-> Extension requires [AmneziaWG Kernel Module](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module) and [AmneziaWG Tools](https://github.com/amnezia-vpn/amneziawg-tools) to be installed
+> Requires the [AmneziaWG Kernel Module](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module)
+> and [AmneziaWG Tools](https://github.com/amnezia-vpn/amneziawg-tools) to be installed.
 
 ## Features
 
-- Start/Stop awg-quick Service with a single click.
-- Configure the interface name directly in the settings.
-- Customizable icons for active/inactive states for both dark and light themes.
-- Manual theme selection for icons (dark or light).
-- Adjustable icon size.
+- **Profile menu** — every `*.conf` in the AmneziaWG config directory appears in the panel menu.
+- **Per-profile switch** — flip a profile on to start its connection, off to stop it.
+- **Per-profile edit** — a pencil icon on each profile opens its `.conf` in GNOME Text Editor (prompts for authentication).
+- **Auto-discovery** — profiles are detected automatically; no interface name to configure.
+- **Live state** — the panel icon and switches reflect which profiles are currently active.
+- Customizable icons for active/inactive states (dark and light themes) and adjustable icon size.
 
-## Screenshots
-
-### Panel buton
+## Screenshot
 
 ![Screenshot](images/screenshot-panel.png)
 
-### Settings window
-
-![Screenshot](images/screenshot-prefs.png)
-
 ## Versions
 
-> [!NOTE] 
-> `Main` branch always has latest `Version Name`.
+> [!NOTE]
+> The `master` branch always has the latest `Version Name`.
 
-| Version Name | Version | Gnome Shell Support | Tag    |
-|--------------|---------|---------------------|--------|
-| 1.4.0        | 4       | 40-44               | v1.4.0 |
+| Version Name | Version | Gnome Shell Support | Notes                              |
+|--------------|---------|---------------------|------------------------------------|
+| 2.0.0        | 5       | 45 – 48             | ESM port + profile menu (this fork)|
+| 1.4.0        | 4       | 40 – 44             | Legacy — original single-toggle button |
 
-## Manual Installation
+## Installation
 
-### Get extension from GIT:
+### 1. Get the extension
 
 ```bash
-git clone https://github.com/amnezia-vpn/amneziawg-gnome-extension.git ~/.local/share/gnome-shell/extensions/amneziawg@amnezia-vpn
+git clone https://github.com/DK6v/amneziawg-gnome-extension.git
+cd amneziawg-gnome-extension
 ```
 
-> [!TIP]
-> add `--branch <version tag>` if you need exact version. Version from `main` may not work with your gnome shell version.
+### 2. Run the installer
 
-### Get extension from ZIP:
+The installer is portable — it needs no build tools (`make`/`jq`/`zip`), only
+`glib-compile-schemas` (shipped with GLib on every GNOME system).
+
 ```bash
-version_tag=1.4.0 # Latest version
-wget https://github.com/amnezia-vpn/amneziawg-gnome-extension/releases/download/v${version_tag}/amneziawg@amnezia-vpn.shell-extension.zip
-gnome-extensions install amneziawg@amnezia-vpn.shell-extension.zip --force
+./install.sh
 ```
 
-> [!TIP]
-> Replace `version_tag` variable value if you need another version
+It will:
 
-### Apply extension
+1. Copy the extension into `~/.local/share/gnome-shell/extensions/amneziawg@amnezia-vpn/`.
+2. Compile the GSettings schema.
+3. Offer to install the scoped sudo rule (see [Permissions](#permissions)).
+4. Enable the extension.
 
-1. Restart GNOME Shell
- - *For X11*: press `Alt + F2`, type `r`, and hit `Enter`.
- - *For Wayland*: logout and login again
+### 3. Reload GNOME Shell
 
-2. Enable the extension using GNOME Extensions app or with `gnome-extensions enable amneziawg@amnezia-vpn` command
+- **Wayland**: log out and log back in.
+- **X11**: press `Alt + F2`, type `r`, and hit `Enter`.
+
+Then, if it isn't already enabled:
+
+```bash
+gnome-extensions enable amneziawg@amnezia-vpn
+```
+
+### Uninstall
+
+```bash
+./uninstall.sh
+```
+
+## Permissions
+
+Bringing an AmneziaWG tunnel up needs root, so the extension runs a small, fixed set
+of commands through `sudo`. To toggle profiles without typing your password each time,
+`install.sh` can drop a **scoped** rule into `/etc/sudoers.d/awg-toggle`:
+
+```
+<user> ALL=(root) NOPASSWD: /usr/bin/ls -1 /etc/amnezia/amneziawg, \
+    /usr/bin/systemctl start awg-quick@*, \
+    /usr/bin/systemctl stop awg-quick@*, \
+    /usr/bin/systemctl restart awg-quick@*
+```
+
+This grants **only** these commands — not general root access:
+
+| Command | Why |
+|---|---|
+| `ls -1 /etc/amnezia/amneziawg` | list available profiles (the dir is root-only) |
+| `systemctl start awg-quick@<profile>` | connect a profile |
+| `systemctl stop awg-quick@<profile>` | disconnect a profile |
+| `systemctl restart awg-quick@<profile>` | reserved for future use |
+
+Checking whether a profile is active (`systemctl is-active`) needs no privileges and
+runs without sudo.
+
+**Editing** is intentionally *not* covered by this rule. The pencil icon opens the
+config in GNOME Text Editor via the GVFS `admin://` backend
+(`gnome-text-editor --standalone admin:///etc/amnezia/amneziawg/<profile>.conf`),
+which prompts for authentication through polkit each time — so editing a config
+always requires your password.
+
+> [!NOTE]
+> If you skip this rule, the menu will show "No profiles found" because it cannot read
+> the root-only config directory. Re-run `./install.sh` to add it later.
 
 ## Configuration
 
-Open the extension preferences through the GNOME Extensions app to configure the following:
+Open the extension preferences (GNOME Extensions app) to configure:
 
- - *Interface Name*: Specify the system interface name (default is awg0).
- - *Icon Size*: Adjust the size of the icons displayed in the system panel.
- - *Icon Theme*: Choose between dark or light theme icons.
-
-## Work Mechanics
-
-The extension interacts with the systemctl command to manage the AWG Quick Service:
-
- - *Start*: `sudo systemctl start awg-quick@<interface>`
- - *Stop*: `sudo systemctl stop awg-quick@<interface>`
-
-Ensure that the awg-quick service is properly configured on your system.
+- **Icon Size** — size of the panel icon.
+- **Icon Theme** — dark or light icons.
 
 ## AmneziaWG client setup
 
 ### Install AmneziaWG
 
-You can use [this instructions](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module/blob/master/README.md#installation) to install **AmneziaWG**
+Follow the [official instructions](https://github.com/amnezia-vpn/amneziawg-linux-kernel-module/blob/master/README.md#installation)
+to install **AmneziaWG**.
 
-### Install configuration file
+### Install configuration files
 
-- Configuration Directory: `/etc/amnezia/amneziawg/`
-- Configuration File Name Format: `*.conf`
-- Configuration File Permissions: Any 'root' readable
+- Configuration directory: `/etc/amnezia/amneziawg/`
+- File name format: `<profile>.conf` (the `<profile>` part is shown in the menu)
+- Permissions: root-readable
 
-> [!TIP]
-> While the configuration file can have any name, it is recommended to name it `awg0.conf`, as this name is used by default by the application. However, you can choose any name and update the configuration in the extension settings accordingly.
+Each `.conf` file becomes a switch in the menu. You can have as many as you like.
 
-### Sudoers
+## Privacy & Security
 
-The command triggered by the extension button requires `sudo` permissions. To avoid entering your password each time you toggle the button, add a sudoers file with the following content:
+This extension does **not** collect, transmit, or "phone home" any data, statistics, or
+telemetry. It operates entirely on the local host.
 
-```
-io ALL=(ALL:ALL) NOPASSWD: /usr/bin/systemctl
-```
+The code was inspected to confirm this:
+
+- **No networking.** There are no HTTP, socket, DNS, WebSocket, or any other network
+  APIs anywhere in the source (`Soup`, `fetch`, `Gio.Socket`, etc. are all absent).
+- **No telemetry/analytics.** No tracking, beacons, uploads, or usage statistics.
+- **No obfuscation.** The code is plain, readable JavaScript — no `eval`, no encoded or
+  minified blobs, no remote/third-party imports (only standard GNOME platform modules).
+- **Only local commands.** The single privileged action is listing and starting/stopping
+  local `awg-quick@` systemd services (see [Permissions](#permissions)). Nothing reads
+  your keys or config contents, and nothing leaves the machine.
+- **Injection-safe.** Commands are passed as argument arrays (never a shell string), so
+  profile file names cannot inject additional commands.
+
+The entire extension is a handful of small files — you are encouraged to read
+[`extension.js`](extension.js), [`prefs.js`](prefs.js), and
+[`gsettingsManager.js`](gsettingsManager.js) yourself to verify the above.
 
 ## License
 
