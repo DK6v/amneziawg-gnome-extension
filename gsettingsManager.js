@@ -1,18 +1,11 @@
-const ExtensionUtils = imports.misc.extensionUtils;
-const Me = ExtensionUtils.getCurrentExtension();
+import GLib from 'gi://GLib';
 
-var GsettingsManager = class {
-    constructor(schemaId = null) {
-        if (!schemaId) {
-            const meta = ExtensionUtils.getCurrentExtension().metadata;
-            schemaId = meta['settings-schema'];
+export class GsettingsManager {
+    constructor(settings) {
+        if (!settings) {
+            throw new Error('GsettingsManager requires a Gio.Settings instance.');
         }
-
-        this.settings = ExtensionUtils.getSettings(schemaId);
-
-        if (!this.settings) {
-            throw new Error(`Failed to load schema: ${schemaId}`);
-        }
+        this.settings = settings;
     }
 
 
@@ -41,7 +34,7 @@ var GsettingsManager = class {
         }
 
         const currentType = this.settings.get_value(key).get_type_string();
-        const variant = new imports.gi.GLib.Variant(currentType, value);
+        const variant = new GLib.Variant(currentType, value);
 
         this.settings.set_value(key, variant);
         log(`Key '${key}' has been set to: ${value}`);
@@ -54,4 +47,4 @@ var GsettingsManager = class {
         }
         log("All keys have been reset to their default values.");
     }
-};
+}

@@ -1,9 +1,8 @@
-const { GObject, Gtk } = imports.gi;
-const ExtensionUtils = imports.misc.extensionUtils;
-const Me = ExtensionUtils.getCurrentExtension();
-const { GsettingsManager } = Me.imports.gsettingsManager;
+import Gtk from 'gi://Gtk';
 
-function init() {}
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import {GsettingsManager} from './gsettingsManager.js';
 
 /**
  * Creates a labeled widget (label + child) inside a horizontal box.
@@ -61,42 +60,6 @@ function _createResetBox(gsettingsManager) {
 }
 
 /**
- * Creates a labeled Entry widget bound to a setting.
- * @param {string} labelText - The text for the label.
- * @param {string} settingKey - The key for the setting to bind.
- * @returns {Object} - { box: Gtk.Box, entry: Gtk.Entry }.
- */
-function _createLabeledEntry(gsettingsManager, labelText, settingKey) {
-    const box = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 10 });
-
-    const label = new Gtk.Label({
-        label: labelText,
-        halign: Gtk.Align.START,
-        hexpand: true
-    });
-
-    const entry = new Gtk.Entry({
-        text: gsettingsManager.getValue(settingKey),
-        hexpand: true
-    });
-
-    const saveButton = new Gtk.Button({
-        label: 'Save',
-    });
-
-    saveButton.connect('clicked', () => {
-    gsettingsManager.setValue('interface', entry.text);
-    gsettingsManager.settings.sync();
-    });
-
-    box.append(label);
-    box.append(entry);
-    box.append(saveButton);
-
-    return box;
-}
-
-/**
  * Creates a labeled SpinButton widget bound to a setting.
  * @param {string} labelText - The text for the label.
  * @param {string} settingKey - The key for the setting to bind.
@@ -128,52 +91,42 @@ function _createLabeledSpinButton(gsettingsManager, labelText, settingKey, min, 
     };
 }
 
-/**
- * Builds the preferences widget.
- * @returns {Gtk.Box} - The main container with all preferences.
- */
-function buildPrefsWidget() {
-    const gsettingsManager = new GsettingsManager();
-    const widget = new Gtk.Box({
-        orientation: Gtk.Orientation.VERTICAL,
-        spacing: 10,
-        margin_top: 20,
-        margin_bottom: 20,
-        margin_start: 20,
-        margin_end: 20
-    });
+export default class AmneziaWGPreferences extends ExtensionPreferences {
+    getPreferencesWidget() {
+        const gsettingsManager = new GsettingsManager(this.getSettings());
+        const widget = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 10,
+            margin_top: 20,
+            margin_bottom: 20,
+            margin_start: 20,
+            margin_end: 20
+        });
 
-    // Interface Name Entry
-    const interfaceBox = _createLabeledEntry(
-        gsettingsManager,
-        'Interface Name:',
-        'interface'
-    );
-    widget.append(interfaceBox);
+        // Icon Size Spin Button
+        const { box: iconSizeBox } = _createLabeledSpinButton(
+            gsettingsManager,
+            'Icon Size:',
+            'icon-size',
+            16, // Minimum size
+            128, // Maximum size
+            1 // Step increment
+        );
+        widget.append(iconSizeBox);
 
-    // Icon Size Spin Button
-    const { box: iconSizeBox, spinButton: iconSizeSpinButton } = _createLabeledSpinButton(
-        gsettingsManager,
-        'Icon Size:',
-        'icon-size',
-        16, // Minimum size
-        128, // Maximum size
-        1 // Step increment
-    );
-    widget.append(iconSizeBox);
+        // Icon Theme ComboBox
+        const iconThemeBox = _createLabeledComboBox(
+            gsettingsManager,
+            'Icon Theme:',
+            'manual-theme',
+            [
+                { id: 'dark', label: 'Dark' },
+                { id: 'light', label: 'Light' }
+            ]
+        );
+        widget.append(iconThemeBox);
+        widget.append(_createResetBox(gsettingsManager));
 
-    // Icon Theme ComboBox
-    const iconThemeBox = _createLabeledComboBox(
-        gsettingsManager,
-        'Icon Theme:',
-        'manual-theme',
-        [
-            { id: 'dark', label: 'Dark' },
-            { id: 'light', label: 'Light' }
-        ]
-    );
-    widget.append(iconThemeBox);
-    widget.append(_createResetBox(gsettingsManager));
-
-    return widget;
+        return widget;
+    }
 }
